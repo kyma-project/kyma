@@ -63,12 +63,19 @@ export function stripScripts(source) {
 
     if (SCRIPT_OPEN.test(line)) {
       if (/<\/script\s*>/i.test(line)) {
-        // Opens and closes on one line: strip all complete spans, then check
-        // again. If a <script open still remains after stripping (e.g. nested
-        // pattern like `<script><script>evil()</script>`), fall through to the
-        // multi-line path so the residual opening is not emitted.
+        // Opens and closes on one line: strip all complete spans repeatedly
+        // until stable to avoid incomplete multi-character sanitization.
+        // Then check again. If a <script open still remains after stripping
+        // (e.g. unmatched/nested opener), fall through to the multi-line path
+        // so the residual opening is not emitted.
         removed.push(i + 1);
-        const cleaned = line.replace(SCRIPT_ONE_LINE, '');
+        let cleaned = line;
+        let next;
+        do {
+          next = cleaned.replace(SCRIPT_ONE_LINE, '');
+          if (next === cleaned) break;
+          cleaned = next;
+        } while (true);
         if (SCRIPT_OPEN.test(cleaned)) {
           // A <script open survived replacement — treat as multi-line start.
           inScript = true;
