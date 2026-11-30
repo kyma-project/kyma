@@ -11,9 +11,7 @@ on:
     - cron: '0 0,12,16 * * *'  # Runs at 00:00, 12:00, and 16:00 UTC every day
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: pages
@@ -146,14 +144,14 @@ jobs:
           name: ${{matrix.repository}}
           path: ./docs/external-content/${{matrix.repository}}
 
-  build-and-deploy:
-    name: 🛠️ Build and Deploy VitePress
+  build:
+    name: 🛠️ Build VitePress
     runs-on: ubuntu-latest
     needs: copy-docs
     steps:
       - name: 🗂️ Checkout repository
         uses: actions/checkout@v4
-        
+
       - name: 📥 Download copied docs
         uses: actions/download-artifact@v5
         with:
@@ -171,14 +169,22 @@ jobs:
       - name: 🛠️ Build VitePress site
         run: npm run docs:build
 
-      - name: ⚙️ Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
       - name: 🚀 Upload build artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: .vitepress/dist
 
+  deploy:
+    name: 🚀 Deploy to GitHub Pages
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: 🔝 Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

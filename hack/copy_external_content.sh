@@ -56,9 +56,6 @@ for repo in "${REPOS[@]}"; do
   fi
 done
 
-echo '🧼 Sanitizing external markdown (stripping build-time <script> blocks)...'
-node "$(dirname "$0")/sanitize-external-content.mjs" "$TARGET_DIR"
-
 echo '🧹 Cleanup: remove all cloned repositories...'
 rm -rf "$ORG"
 
