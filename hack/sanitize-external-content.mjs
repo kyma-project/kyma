@@ -25,7 +25,9 @@ import { join, resolve } from 'path';
 
 const FENCE = /^\s*(`{3,}|~{3,})/;
 const SCRIPT_OPEN = /<script[\s>]/i;
-const SCRIPT_ONE_LINE = /<script[\s\S]*?<\/script>/gi;
+// Matches a complete inline <script>...</script> span, including optional
+// whitespace before the `>` in the closing tag (e.g. `</script >`).
+const SCRIPT_ONE_LINE = /<script[\s\S]*?<\/script\s*>/gi;
 
 // Returns { output, removed } where removed is a list of 1-based line numbers
 // where a stripped block started.
@@ -40,8 +42,9 @@ export function stripScripts(source) {
     const line = lines[i];
 
     if (inScript) {
-      // Drop lines until the closing tag (inclusive).
-      if (/<\/script>/i.test(line)) inScript = false;
+      // Drop lines until the closing tag (inclusive). Match optional whitespace
+      // before `>` so `</script >` is also recognized as a valid close.
+      if (/<\/script\s*>/i.test(line)) inScript = false;
       continue;
     }
 
@@ -59,11 +62,19 @@ export function stripScripts(source) {
     }
 
     if (SCRIPT_OPEN.test(line)) {
-      if (/<\/script>/i.test(line)) {
-        // Opens and closes on one line: strip just the span(s), keep the rest.
+      if (/<\/script\s*>/i.test(line)) {
+        // Opens and closes on one line: strip all complete spans, then check
+        // again. If a <script open still remains after stripping (e.g. nested
+        // pattern like `<script><script>evil()</script>`), fall through to the
+        // multi-line path so the residual opening is not emitted.
         removed.push(i + 1);
         const cleaned = line.replace(SCRIPT_ONE_LINE, '');
-        if (cleaned.trim()) out.push(cleaned);
+        if (SCRIPT_OPEN.test(cleaned)) {
+          // A <script open survived replacement — treat as multi-line start.
+          inScript = true;
+        } else if (cleaned.trim()) {
+          out.push(cleaned);
+        }
         continue;
       }
       // Multi-line block: drop this line and everything until </script>.
