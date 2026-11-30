@@ -25,9 +25,9 @@ import { join, resolve } from 'path';
 
 const FENCE = /^\s*(`{3,}|~{3,})/;
 const SCRIPT_OPEN = /<script[\s>]/i;
-// Matches a complete inline <script>...</script> span, including optional
-// whitespace before the `>` in the closing tag (e.g. `</script >`).
-const SCRIPT_ONE_LINE = /<script[\s\S]*?<\/script\s*>/gi;
+// Matches a complete inline <script>...</script> span, including permissive
+// closing tags accepted by HTML parsers (e.g. `</script >`, `</script foo>`).
+const SCRIPT_ONE_LINE = /<script[\s\S]*?<\/script\b[^>]*>/gi;
 
 // Returns { output, removed } where removed is a list of 1-based line numbers
 // where a stripped block started.
