@@ -1,21 +1,47 @@
 import { defineConfig } from 'vitepress';
 import tabsPlugin from './plugins/tabs-plugin';
-import istioSidebar from '../docs/external-content/istio/docs/user/_sidebar';
-import apiGatewaySidebar from '../docs/external-content/api-gateway/docs/user/_sidebar';
-import sapBtpOperatorSidebar from '../docs/external-content/btp-manager/docs/user/_sidebar';
-import applicationConnectorSidebar from '../docs/external-content/application-connector-manager/docs/user/_sidebar';
-import cloudManagerSidebar from '../docs/external-content/cloud-manager/docs/user/_sidebar';
-import dockerRegistrySidebar from '../docs/external-content/docker-registry/docs/user/_sidebar';
-import eventingSidebar from '../docs/external-content/eventing-manager/docs/user/_sidebar';
-import kedaSidebar from '../docs/external-content/keda-manager/docs/user/_sidebar';
-import natsSidebar from '../docs/external-content/nats-manager/docs/user/_sidebar';
-import registryCacheSidebar from '../docs/external-content/registry-cache/docs/user/_sidebar';
-import serverlessSidebar from '../docs/external-content/serverless/docs/user/_sidebar';
-import telemetrySidebar from '../docs/external-content/telemetry-manager/docs/user/_sidebar';
-import cliSidebar from '../docs/external-content/cli/docs/user/_sidebar';
-import busolaSidebar from '../docs/external-content/busola/docs/user/_sidebar';
-import registryProxySidebar from '../docs/external-content/registry-proxy/docs/user/_sidebar';
-import communityModulesSidebar from '../docs/external-content/community-modules/docs/user/_sidebar';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
+import { createSidebarLoader } from './sidebar-loader.mjs';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+// All statically-resolved files must stay within this root. A relative import
+// in a legacy sidebar can only pull in other files from the copied external
+// content — never escape to an arbitrary path on the build machine. In CI a
+// broken sidebar fails the build (so a navigation-less deploy never ships);
+// locally it degrades to an empty sidebar to keep `docs:dev` usable.
+const EXTERNAL_CONTENT_ROOT = resolve(__dirname, '../docs/external-content');
+const { readSidebar, legacySidebars } = createSidebarLoader({
+  root: EXTERNAL_CONTENT_ROOT,
+  failOnError: !!process.env.CI,
+});
+
+const istioSidebar = readSidebar('istio');
+const apiGatewaySidebar = readSidebar('api-gateway');
+const sapBtpOperatorSidebar = readSidebar('btp-manager');
+const applicationConnectorSidebar = readSidebar(
+  'application-connector-manager',
+);
+const cloudManagerSidebar = readSidebar('cloud-manager');
+const dockerRegistrySidebar = readSidebar('docker-registry');
+const eventingSidebar = readSidebar('eventing-manager');
+const kedaSidebar = readSidebar('keda-manager');
+const natsSidebar = readSidebar('nats-manager');
+const registryCacheSidebar = readSidebar('registry-cache');
+const serverlessSidebar = readSidebar('serverless');
+const telemetrySidebar = readSidebar('telemetry-manager');
+const cliSidebar = readSidebar('cli');
+const busolaSidebar = readSidebar('busola');
+const registryProxySidebar = readSidebar('registry-proxy');
+const communityModulesSidebar = readSidebar('community-modules');
+
+if (legacySidebars.length > 0) {
+  console.warn(
+    `[sidebar] ${legacySidebars.length} module(s) still use a legacy JS/TS sidebar and ` +
+      `should migrate to an inert _sidebar.json: ${legacySidebars.join(', ')}.`,
+  );
+}
 
 export function getSearchConfig() {
   return {
@@ -224,10 +250,7 @@ export default defineConfig({
             text: 'Serverless',
             link: '/external-content/serverless/docs/user/README.md',
             collapsed: true,
-            items: makeSidebarAbsolutePath(
-              serverlessSidebar,
-              'serverless',
-            ),
+            items: makeSidebarAbsolutePath(serverlessSidebar, 'serverless'),
           },
           {
             text: 'Telemetry',
